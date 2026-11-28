@@ -1,4 +1,5 @@
 #include "SharedLink.h"
+#include <algorithm>
 #include <chrono>
 #include <cstring>
 #include <new>

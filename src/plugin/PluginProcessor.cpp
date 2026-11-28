@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "gui/PluginEditor.h"
+#include <cstring>
 
 namespace rq
 {

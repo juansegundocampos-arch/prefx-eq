@@ -1,5 +1,6 @@
 #include "EqDisplay.h"
 #include "LookAndFeel.h"
+#include <cstring>
 
 namespace rq::ui
 {
