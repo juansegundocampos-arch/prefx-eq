@@ -111,9 +111,12 @@ static void testAutomationAndDynamics()
         q.bands[7].used = (pos / 13000) % 2 == 1; q.bands[7].gainDb = 8; q.bands[7].freq = 600;
         q.global.driveDb = 6 * std::sin (t * 2.0);
     };
-    double e = runPair (p, 96000, { 512, 128, 64, 999, 2048, 7 }, false, automate);
-    std::printf ("  max error %.3g (%.1f dBFS)\n", e, toDb (e));
-    CHECK (e < 1e-8, "automation null too large: %g", e);
+    for (double fs : { 44100.0, 48000.0, 96000.0, 192000.0 })
+    {
+        double e = runPair (p, 96000, { 512, 128, 64, 999, 2048, 7 }, false, automate, fs);
+        std::printf ("  fs %.0f: max error %.3g (%.1f dBFS)\n", fs, e, toDb (e));
+        CHECK (e < 1e-8, "automation null too large: %g", e);
+    }
 }
 
 static void testCutsArePreOnly()
