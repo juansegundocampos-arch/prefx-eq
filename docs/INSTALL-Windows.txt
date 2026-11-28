@@ -1,15 +1,29 @@
-RECIPROCAL EQ  -  Windows install
-=================================
+RECIPROCAL EQ  -  Instalacion en Windows
+========================================
 
-1. Copy both folders inside "VST3":
+1. Copia las dos carpetas que estan dentro de "VST3":
       Reciprocal Pre.vst3
       Reciprocal Post.vst3
-   to:
+   a:
       C:\Program Files\Common Files\VST3\
 
-2. Rescan plugins in your DAW.
+2. En tu DAW, volve a escanear plugins.
 
-3. On a track:  Reciprocal Pre  ->  your FX (compressor, saturator...)  ->  Reciprocal Post
-   The Post links to the Pre automatically (top bar shows "Post linked" / "Mirroring ...").
+3. En un canal:   Reciprocal Pre  ->  tu FX (compresor, saturador...)  ->  Reciprocal Post
+   El Post se engancha solo al Pre (arriba dice "Post linked" en el Pre y "Mirroring ..." en el Post).
 
-The Standalone .exe files are only for a quick look at the interface.
+
+COMO SE USA
+-----------
+- Doble clic en la curva: crea una banda. Arrastrar: frecuencia/ganancia. Rueda: Q.
+  Clic derecho en un punto: forma, pendiente, L/R/M/S, dinamico, mirror. Alt+clic o Supr: borrar.
+- MIRROR (abajo a la derecha): cuanto deshace el Post en total. Cada banda tiene su propio MIRROR.
+- DRIVE: le pega mas fuerte al FX y el Post lo compensa.
+- Cortes (Low/High Cut), Notch y Band Pass son "PRE ONLY": el Post no los deshace
+  (un corte borra informacion, no se puede recuperar).
+- Zero Latency: el espejo es exacto (null perfecto), incluso con bandas dinamicas.
+  Linear Phase: sin corrimiento de fase, agrega latencia (el DAW la compensa).
+- Varios pares: cada Pre toma un "LINK" libre. Si el Post se engancho a otro, elegi el LINK a mano.
+- BYPASS PAIR apaga el Pre y el Post juntos para escuchar el FX solo.
+
+Los .exe de "Standalone" son solo para mirar la interfaz.
