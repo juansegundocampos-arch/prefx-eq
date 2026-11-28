@@ -1,0 +1,54 @@
+name: Build
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache JUCE
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: juce-8.0.4-${{ runner.os }}
+
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+
+      - name: Build plugins and tests
+        run: cmake --build build --config Release --parallel --target ReciprocalPre_VST3 ReciprocalPost_VST3 ReciprocalPre_Standalone ReciprocalPost_Standalone rq_core_tests
+
+      - name: DSP tests (Pre + Post null, linear phase, link)
+        run: build\tests\Release\rq_core_tests.exe
+
+      - name: Package
+        shell: pwsh
+        run: |
+          $out = "dist/Reciprocal EQ"
+          New-Item -ItemType Directory -Force -Path "$out/VST3", "$out/Standalone" | Out-Null
+          Copy-Item -Recurse "build/ReciprocalPre_artefacts/Release/VST3/Reciprocal Pre.vst3" "$out/VST3/"
+          Copy-Item -Recurse "build/ReciprocalPost_artefacts/Release/VST3/Reciprocal Post.vst3" "$out/VST3/"
+          Copy-Item "build/ReciprocalPre_artefacts/Release/Standalone/Reciprocal Pre.exe" "$out/Standalone/"
+          Copy-Item "build/ReciprocalPost_artefacts/Release/Standalone/Reciprocal Post.exe" "$out/Standalone/"
+          Copy-Item "docs/INSTALL-Windows.txt" "$out/"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReciprocalEQ-Windows-VST3
+          path: dist/
+
+  linux-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Core DSP tests
+        run: |
+          cmake -S . -B build -DRQ_BUILD_PLUGINS=OFF -DCMAKE_BUILD_TYPE=Release
+          cmake --build build --parallel
+          ./build/tests/rq_core_tests

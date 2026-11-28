@@ -1,0 +1,15 @@
+RECIPROCAL EQ  -  Windows install
+=================================
+
+1. Copy both folders inside "VST3":
+      Reciprocal Pre.vst3
+      Reciprocal Post.vst3
+   to:
+      C:\Program Files\Common Files\VST3\
+
+2. Rescan plugins in your DAW.
+
+3. On a track:  Reciprocal Pre  ->  your FX (compressor, saturator...)  ->  Reciprocal Post
+   The Post links to the Pre automatically (top bar shows "Post linked" / "Mirroring ...").
+
+The Standalone .exe files are only for a quick look at the interface.
