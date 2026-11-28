@@ -1,4 +1,5 @@
 #include "LookAndFeel.h"
+#include "BinaryData.h"
 
 namespace rq::ui
 {
@@ -13,14 +14,31 @@ juce::Colour col::band (int i)
 
 juce::Colour col::accent (bool post) { return post ? col::post : col::pre; }
 
-juce::Font font (float height, bool bold)
+static juce::Typeface::Ptr face (W w)
 {
-    return juce::Font (juce::FontOptions (height, bold ? juce::Font::bold : juce::Font::plain));
+    using namespace juce;
+    static Typeface::Ptr faces[4] = {
+        Typeface::createSystemTypefaceFor (BinaryData::BarlowCondensedRegular_ttf, BinaryData::BarlowCondensedRegular_ttfSize),
+        Typeface::createSystemTypefaceFor (BinaryData::BarlowCondensedMedium_ttf, BinaryData::BarlowCondensedMedium_ttfSize),
+        Typeface::createSystemTypefaceFor (BinaryData::BarlowCondensedSemiBold_ttf, BinaryData::BarlowCondensedSemiBold_ttfSize),
+        Typeface::createSystemTypefaceFor (BinaryData::BarlowCondensedBold_ttf, BinaryData::BarlowCondensedBold_ttfSize),
+    };
+    return faces[(int) w];
 }
+
+juce::Font fontW (float height, W w)
+{
+    return juce::Font (juce::FontOptions (face (w)).withHeight (height * 1.18f));
+}
+
+juce::Font font (float height, bool bold) { return fontW (height, bold ? W::SemiBold : W::Medium); }
+
+juce::Font label (float height) { return fontW (height, W::SemiBold).withExtraKerningFactor (0.12f); }
 
 LookAndFeel::LookAndFeel (bool isPost) : post (isPost)
 {
     using namespace juce;
+    setDefaultSansSerifTypeface (face (W::Medium));
     setColour (ResizableWindow::backgroundColourId, col::bg);
     setColour (ComboBox::backgroundColourId, col::panel2);
     setColour (ComboBox::textColourId, col::text);
@@ -59,31 +77,75 @@ void LookAndFeel::drawRotarySlider (juce::Graphics& g, int x, int y, int w, int 
     const float angle = start + pos * (end - start);
     const bool bipolar = s.getProperties().getWithDefault ("bipolar", false);
 
-    // track
-    Path track;
-    track.addCentredArc (c.x, c.y, r - 2.0f, r - 2.0f, 0.0f, start, end, true);
-    g.setColour (col::edge);
-    g.strokePath (track, PathStrokeType (3.0f, PathStrokeType::curved, PathStrokeType::rounded));
+    const float alpha = s.isEnabled() ? 1.0f : 0.3f;
+    const float ar = r - 2.5f;
 
-    // value arc
+    // scale ticks
+    for (int i = 0; i <= 20; ++i)
+    {
+        const float a = start + (end - start) * (float) i / 20.0f;
+        const bool big = i % 5 == 0;
+        const auto t1 = c.getPointOnCircumference (ar + 3.0f, a);
+        const auto t0 = c.getPointOnCircumference (ar + (big ? -1.0f : 1.0f), a);
+        g.setColour (Colour (0xff59606e).withAlpha ((big ? 0.9f : 0.45f) * alpha));
+        g.drawLine ({ t0, t1 }, big ? 1.2f : 0.8f);
+    }
+
+    // value arc (thin, hardware LED-ring style)
+    Path track;
+    track.addCentredArc (c.x, c.y, ar - 3.0f, ar - 3.0f, 0.0f, start, end, true);
+    g.setColour (Colour (0xff07080b));
+    g.strokePath (track, PathStrokeType (3.0f, PathStrokeType::curved, PathStrokeType::butt));
     const float from = bipolar ? (start + end) * 0.5f : start;
     Path arc;
-    arc.addCentredArc (c.x, c.y, r - 2.0f, r - 2.0f, 0.0f, jmin (from, angle), jmax (from, angle), true);
-    g.setColour (colour.withAlpha (s.isEnabled() ? 1.0f : 0.3f));
-    g.strokePath (arc, PathStrokeType (3.0f, PathStrokeType::curved, PathStrokeType::rounded));
+    arc.addCentredArc (c.x, c.y, ar - 3.0f, ar - 3.0f, 0.0f, jmin (from, angle), jmax (from, angle), true);
+    g.setColour (colour.withAlpha (0.22f * alpha));
+    g.strokePath (arc, PathStrokeType (6.0f, PathStrokeType::curved, PathStrokeType::butt));
+    g.setColour (colour.withAlpha (alpha));
+    g.strokePath (arc, PathStrokeType (2.2f, PathStrokeType::curved, PathStrokeType::butt));
 
-    // body
-    const float br = r - 7.0f;
-    g.setGradientFill (ColourGradient (col::panel2.brighter (0.15f), c.x, c.y - br, col::panel.darker (0.2f), c.x, c.y + br, false));
+    // knob: shadow, knurled skirt, machined cap
+    const float br = r - 9.5f;
+    if (br < 6.0f) return;
+    g.setColour (Colours::black.withAlpha (0.35f));
+    g.fillEllipse (c.x - br - 1.5f, c.y - br + 1.5f, br * 2 + 3, br * 2 + 3);
+    g.setColour (Colours::black.withAlpha (0.5f));
+    g.fillEllipse (c.x - br, c.y - br + 2.0f, br * 2, br * 2);
+
+    g.setGradientFill (ColourGradient (Colour (0xff2e333d), c.x, c.y - br, Colour (0xff0e1014), c.x, c.y + br, false));
     g.fillEllipse (c.x - br, c.y - br, br * 2, br * 2);
-    g.setColour (col::edge.brighter (0.2f));
-    g.drawEllipse (c.x - br, c.y - br, br * 2, br * 2, 1.0f);
+    const int knurls = 40;
+    for (int i = 0; i < knurls; ++i)
+    {
+        const float a = angle + MathConstants<float>::twoPi * (float) i / (float) knurls;
+        const auto k0 = c.getPointOnCircumference (br * 0.80f, a);
+        const auto k1 = c.getPointOnCircumference (br * 0.98f, a);
+        const float lit = 0.5f + 0.5f * std::cos (a + MathConstants<float>::halfPi * 0.5f); // light from top-left
+        g.setColour (Colours::white.withAlpha ((0.03f + 0.10f * lit) * alpha));
+        g.drawLine ({ k0, k1 }, 1.0f);
+    }
 
-    // pointer
-    const Point<float> p1 = c.getPointOnCircumference (br * 0.35f, angle);
-    const Point<float> p2 = c.getPointOnCircumference (br * 0.85f, angle);
-    g.setColour (col::text.withAlpha (s.isEnabled() ? 0.9f : 0.3f));
-    g.drawLine ({ p1, p2 }, 2.0f);
+    const float cr = br * 0.74f;
+    g.setGradientFill (ColourGradient (Colour (0xff474d59), c.x - cr * 0.7f, c.y - cr * 0.7f, Colour (0xff15181e), c.x + cr * 0.7f, c.y + cr * 0.8f, false));
+    g.fillEllipse (c.x - cr, c.y - cr, cr * 2, cr * 2);
+    for (float rr = cr * 0.25f; rr < cr; rr += 1.6f)   // brushed concentric texture
+    {
+        g.setColour (Colours::white.withAlpha (0.018f));
+        g.drawEllipse (c.x - rr, c.y - rr, rr * 2, rr * 2, 0.6f);
+    }
+    g.setGradientFill (ColourGradient (Colours::white.withAlpha (0.22f), c.x, c.y - cr, Colours::white.withAlpha (0.0f), c.x, c.y, false));
+    g.drawEllipse (c.x - cr + 0.5f, c.y - cr + 0.5f, cr * 2 - 1, cr * 2 - 1, 1.0f);
+
+    // indicator: engraved line + coloured dot on the skirt
+    const auto p1 = c.getPointOnCircumference (cr * 0.25f, angle);
+    const auto p2 = c.getPointOnCircumference (cr * 0.92f, angle);
+    g.setColour (Colours::black.withAlpha (0.6f));
+    g.drawLine ({ p1.translated (0, 1), p2.translated (0, 1) }, 2.4f);
+    g.setColour (Colour (0xfff2f4f8).withAlpha (alpha));
+    g.drawLine ({ p1, p2 }, 1.8f);
+    const auto d = c.getPointOnCircumference (br * 0.89f, angle);
+    g.setColour (colour.withAlpha (alpha));
+    g.fillEllipse (d.x - 2.0f, d.y - 2.0f, 4.0f, 4.0f);
 }
 
 void LookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int, int, int, juce::ComboBox& box)
@@ -91,9 +153,9 @@ void LookAndFeel::drawComboBox (juce::Graphics& g, int w, int h, bool, int, int,
     using namespace juce;
     auto r = Rectangle<float> (0, 0, (float) w, (float) h).reduced (0.5f);
     g.setColour (box.findColour (ComboBox::backgroundColourId));
-    g.fillRoundedRectangle (r, 5.0f);
+    g.fillRoundedRectangle (r, 3.0f);
     g.setColour (box.isMouseOver() ? col::faint : col::edge);
-    g.drawRoundedRectangle (r, 5.0f, 1.0f);
+    g.drawRoundedRectangle (r, 3.0f, 1.0f);
     Path arrow;
     const float ax = (float) w - 13.0f, ay = (float) h * 0.5f;
     arrow.addTriangle (ax - 4, ay - 2, ax + 4, ay - 2, ax, ay + 3);
@@ -116,20 +178,20 @@ void LookAndFeel::drawButtonBackground (juce::Graphics& g, juce::Button& b, cons
     if (on)
     {
         g.setColour (on_c.withAlpha (down ? 0.8f : 1.0f));
-        g.fillRoundedRectangle (r, 5.0f);
+        g.fillRoundedRectangle (r, 3.0f);
     }
     else
     {
         g.setColour (col::panel2.brighter (over ? 0.08f : 0.0f));
-        g.fillRoundedRectangle (r, 5.0f);
+        g.fillRoundedRectangle (r, 3.0f);
         g.setColour (over ? col::faint : col::edge);
-        g.drawRoundedRectangle (r, 5.0f, 1.0f);
+        g.drawRoundedRectangle (r, 3.0f, 1.0f);
     }
 }
 
 void LookAndFeel::drawButtonText (juce::Graphics& g, juce::TextButton& b, bool, bool)
 {
-    g.setFont (getTextButtonFont (b, b.getHeight()));
+    g.setFont ((bool) b.getProperties().getWithDefault ("plain", false) ? fontW (14.0f, W::Medium) : getTextButtonFont (b, b.getHeight()));
     g.setColour (b.getToggleState() ? col::bg : (b.isEnabled() ? col::text.withAlpha (0.85f) : col::faint));
     g.drawFittedText (b.getButtonText(), b.getLocalBounds().reduced (4, 0), juce::Justification::centred, 1);
 }

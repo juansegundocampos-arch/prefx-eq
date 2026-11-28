@@ -20,7 +20,10 @@ juce::Colour band (int index);
 juce::Colour accent (bool post);
 }
 
-juce::Font font (float height, bool bold = false);
+enum class W { Regular, Medium, SemiBold, Bold };
+juce::Font font (float height, bool bold = false);   // UI text (Barlow Condensed)
+juce::Font fontW (float height, W weight);
+juce::Font label (float height);                     // small caps-style labels with tracking
 
 class LookAndFeel : public juce::LookAndFeel_V4
 {
@@ -30,11 +33,11 @@ public:
     void drawRotarySlider (juce::Graphics&, int x, int y, int w, int h, float pos, float start, float end,
                            juce::Slider&) override;
     void drawComboBox (juce::Graphics&, int w, int h, bool down, int bx, int by, int bw, int bh, juce::ComboBox&) override;
-    juce::Font getComboBoxFont (juce::ComboBox&) override { return font (13.0f); }
+    juce::Font getComboBoxFont (juce::ComboBox&) override { return font (13.5f); }
     void positionComboBoxText (juce::ComboBox&, juce::Label&) override;
     void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool over, bool down) override;
     void drawButtonText (juce::Graphics&, juce::TextButton&, bool over, bool down) override;
-    juce::Font getTextButtonFont (juce::TextButton&, int) override { return font (12.5f, true); }
+    juce::Font getTextButtonFont (juce::TextButton&, int) override { return label (12.0f); }
     void drawPopupMenuBackground (juce::Graphics&, int w, int h) override;
     juce::Font getPopupMenuFont() override { return font (14.0f); }
     void drawTooltip (juce::Graphics&, const juce::String&, int w, int h) override;

@@ -200,16 +200,25 @@ void EqDisplay::resized()
 void EqDisplay::drawGrid (Graphics& g)
 {
     const auto accent = col::accent (post);
-    g.setGradientFill (ColourGradient (col::panel.brighter (0.03f), 0, plot.getY(), col::bg, 0, plot.getBottom(), false));
-    g.fillRect (getLocalBounds());
-
-    g.setFont (font (11.0f));
+    g.fillAll (Colour (0xff090b0f));
+    {
+        ColourGradient bgGrad (Colour (0xff171b25), plot.getCentreX(), plot.getY() + plot.getHeight() * 0.35f,
+                               Colour (0xff090b0f), plot.getX(), plot.getBottom() + 60.0f, true);
+        g.setGradientFill (bgGrad);
+        g.fillRect (plot.expanded (0, 20));
+        // faint accent haze around the mirror axis
+        ColourGradient haze (accent.withAlpha (0.055f), plot.getCentreX(), yFor (0.0), accent.withAlpha (0.0f),
+                             plot.getCentreX(), yFor (0.0) - plot.getHeight() * 0.45f, true);
+        g.setGradientFill (haze);
+        g.fillRect (plot);
+    }
+    g.setFont (fontW (12.0f, W::Medium));
     for (double f : { 20.0, 30.0, 40.0, 50.0, 60.0, 80.0, 100.0, 200.0, 300.0, 400.0, 500.0, 600.0, 800.0, 1000.0,
                       2000.0, 3000.0, 4000.0, 5000.0, 6000.0, 8000.0, 10000.0, 20000.0 })
     {
         const float x = xFor (f);
         const bool major = f == 100.0 || f == 1000.0 || f == 10000.0;
-        g.setColour (Colours::white.withAlpha (major ? 0.09f : 0.04f));
+        g.setColour (Colours::white.withAlpha (major ? 0.07f : 0.03f));
         g.drawVerticalLine ((int) x, plot.getY(), plot.getBottom());
         const bool label = f == 20 || f == 50 || f == 100 || f == 200 || f == 500 || f == 1000 || f == 2000 || f == 5000
                         || f == 10000 || f == 20000;
@@ -225,7 +234,7 @@ void EqDisplay::drawGrid (Graphics& g)
     for (int d = -r; d <= r; d += step)
     {
         const float y = yFor (d);
-        g.setColour (Colours::white.withAlpha (d == 0 ? 0.0f : 0.045f));
+        g.setColour (Colours::white.withAlpha (d == 0 ? 0.0f : 0.035f));
         g.drawHorizontalLine ((int) y, plot.getX(), plot.getRight());
         g.setColour (col::dim.withAlpha (0.75f));
         g.drawText ((d > 0 ? "+" : "") + String (d), (int) plot.getRight() + 2, (int) y - 7, 30, 14, Justification::centredLeft);
@@ -272,14 +281,18 @@ void EqDisplay::drawSpectrum (Graphics& g, const std::vector<float>& db, bool fi
     {
         p.lineTo (p.getCurrentPosition().x, plot.getBottom());
         p.closeSubPath();
-        g.setGradientFill (ColourGradient (c.withAlpha (0.22f), 0, plot.getY() + plot.getHeight() * 0.3f, c.withAlpha (0.03f), 0,
+        p = p.createPathWithRoundedCorners (6.0f);
+        g.setGradientFill (ColourGradient (c.withAlpha (0.30f), 0, plot.getY() + plot.getHeight() * 0.25f, c.withAlpha (0.02f), 0,
                                            plot.getBottom(), false));
         g.fillPath (p);
+        g.setColour (c.withAlpha (0.35f));
+        g.strokePath (p, PathStrokeType (0.8f));
     }
     else
     {
+        p = p.createPathWithRoundedCorners (6.0f);
         g.setColour (c);
-        g.strokePath (p, PathStrokeType (1.0f));
+        g.strokePath (p, PathStrokeType (1.1f));
     }
 }
 
@@ -295,10 +308,29 @@ void EqDisplay::drawCurve (Graphics& g, const std::vector<float>& db, Colour c, 
     }
     if (glow)
     {
-        g.setColour (c.withAlpha (0.10f));
-        g.strokePath (p, PathStrokeType (width * 5.0f, PathStrokeType::curved, PathStrokeType::rounded));
-        g.setColour (c.withAlpha (0.18f));
-        g.strokePath (p, PathStrokeType (width * 2.4f, PathStrokeType::curved, PathStrokeType::rounded));
+        // area between the curve and the mirror axis, brightest at the curve
+        Path area (p);
+        area.lineTo (p.getCurrentPosition().x, yFor (0.0));
+        area.lineTo (plot.getX(), yFor (0.0));
+        area.closeSubPath();
+        const float y0 = yFor (0.0);
+        {
+            Graphics::ScopedSaveState ss (g);
+            g.reduceClipRegion (plot.withBottom (y0).toNearestInt());
+            g.setGradientFill (ColourGradient (c.withAlpha (0.0f), 0, y0, c.withAlpha (0.30f), 0, plot.getY() + plot.getHeight() * 0.1f, false));
+            g.fillPath (area);
+        }
+        {
+            Graphics::ScopedSaveState ss (g);
+            g.reduceClipRegion (plot.withTop (y0).toNearestInt());
+            g.setGradientFill (ColourGradient (c.withAlpha (0.0f), 0, y0, c.withAlpha (0.30f), 0, plot.getBottom() - plot.getHeight() * 0.1f, false));
+            g.fillPath (area);
+        }
+        for (auto [w, a] : { std::pair { 9.0f, 0.05f }, std::pair { 5.0f, 0.09f }, std::pair { 2.6f, 0.20f } })
+        {
+            g.setColour (c.withAlpha (a));
+            g.strokePath (p, PathStrokeType (width * w * 0.5f + 1.0f, PathStrokeType::curved, PathStrokeType::rounded));
+        }
     }
     g.setColour (c);
     if (dashed)
@@ -336,10 +368,11 @@ void EqDisplay::drawNodes (Graphics& g)
             g.fillEllipse (p.x - 3.5f, yl - 3.5f, 7.0f, 7.0f);
         }
 
-        if (sel)
         {
-            g.setColour (c.withAlpha (0.25f));
-            g.fillEllipse (p.x - r - 5, p.y - r - 5, (r + 5) * 2, (r + 5) * 2);
+            const float hr = r + (sel ? 12.0f : (hov ? 9.0f : 6.0f));
+            ColourGradient halo (c.withAlpha (sel ? 0.45f : (hov ? 0.35f : 0.18f)), p.x, p.y, c.withAlpha (0.0f), p.x + hr, p.y, true);
+            g.setGradientFill (halo);
+            g.fillEllipse (p.x - hr, p.y - hr, hr * 2, hr * 2);
         }
         const bool hollow = v.bypass || (post && ! v.invertible);
         if (hollow)
@@ -351,7 +384,7 @@ void EqDisplay::drawNodes (Graphics& g)
         }
         else
         {
-            g.setColour (c);
+            g.setGradientFill (ColourGradient (c.brighter (0.35f), p.x, p.y - r, c.darker (0.15f), p.x, p.y + r, false));
             g.fillEllipse (p.x - r, p.y - r, r * 2, r * 2);
             if (post)
             {
@@ -365,20 +398,20 @@ void EqDisplay::drawNodes (Graphics& g)
             g.drawEllipse (p.x - r - 1.5f, p.y - r - 1.5f, (r + 1.5f) * 2, (r + 1.5f) * 2, 1.5f);
         }
         g.setColour (hollow ? (v.bypass ? col::faint : c) : col::bg);
-        g.setFont (font (10.5f, true));
+        g.setFont (fontW (12.0f, W::Bold));
         g.drawText (String (b + 1), Rectangle<float> (p.x - r, p.y - r, r * 2, r * 2), Justification::centred);
 
         if (v.place != Placement::Stereo)
         {
             const char* tag = v.place == Placement::Left ? "L" : v.place == Placement::Right ? "R" : v.place == Placement::Mid ? "M" : "S";
-            g.setFont (font (9.5f, true));
+            g.setFont (fontW (11.0f, W::Bold));
             g.setColour (c);
             g.drawText (tag, Rectangle<float> (p.x + r - 1, p.y - r - 9, 12, 10), Justification::centredLeft);
         }
         if (! v.invertible && ! post)
         {
             g.setColour (col::dim);
-            g.setFont (font (9.0f, true));
+            g.setFont (ui::label (9.5f));
             g.drawText ("PRE", Rectangle<float> (p.x - 14, p.y + r + 1, 28, 10), Justification::centred);
         }
     }
@@ -404,10 +437,10 @@ void EqDisplay::drawInfo (Graphics& g, int b)
     if (box.getRight() > plot.getRight()) box.setX (p.x - w - 14);
     if (box.getY() < plot.getY()) box.setY (p.y + 14);
     g.setColour (col::panel2.withAlpha (0.95f));
-    g.fillRoundedRectangle (box, 5.0f);
+    g.fillRoundedRectangle (box, 3.0f);
     g.setColour (col::band (b).withAlpha (0.7f));
-    g.drawRoundedRectangle (box, 5.0f, 1.0f);
-    g.setFont (font (12.0f));
+    g.drawRoundedRectangle (box, 3.0f, 1.0f);
+    g.setFont (fontW (13.5f, W::Medium));
     for (int i = 0; i < lines.size(); ++i)
     {
         g.setColour (i == 0 ? col::band (b) : col::text.withAlpha (0.85f));
@@ -461,7 +494,7 @@ void EqDisplay::paint (Graphics& g)
 
     if (! post)
     {
-        drawCurve (g, mirrorDb, col::post.withAlpha (pairBypass ? 0.2f : 0.65f), 1.4f, false, true);
+        drawCurve (g, mirrorDb, col::post.withAlpha (pairBypass ? 0.2f : 0.7f), 1.4f, false, true);
         drawCurve (g, totalDb, col::pre.withAlpha (pairBypass ? 0.35f : 1.0f), 2.2f, ! pairBypass);
     }
     else
@@ -474,7 +507,7 @@ void EqDisplay::paint (Graphics& g)
     if (pairBypass)
     {
         g.setColour (col::danger.withAlpha (0.9f));
-        g.setFont (font (12.0f, true));
+        g.setFont (ui::label (13.0f));
         g.drawText ("PAIR BYPASSED", plot.reduced (10).removeFromTop (16), Justification::centredLeft);
     }
 

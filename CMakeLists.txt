@@ -50,6 +50,12 @@ set (RQ_SHARED_SOURCES
     src/gui/TopBar.cpp
     src/gui/PluginEditor.cpp)
 
+juce_add_binary_data (rq_fonts SOURCES
+    resources/fonts/BarlowCondensed-Regular.ttf
+    resources/fonts/BarlowCondensed-Medium.ttf
+    resources/fonts/BarlowCondensed-SemiBold.ttf
+    resources/fonts/BarlowCondensed-Bold.ttf)
+
 function (rq_add_plugin target productName code isPost)
     juce_add_plugin (${target}
         COMPANY_NAME "Reciprocal Audio"
@@ -76,7 +82,7 @@ function (rq_add_plugin target productName code isPost)
         JUCE_VST3_CAN_REPLACE_VST2=0
         JUCE_DISPLAY_SPLASH_SCREEN=0)
     target_link_libraries (${target}
-        PRIVATE rq_core juce::juce_audio_utils juce::juce_dsp
+        PRIVATE rq_core rq_fonts juce::juce_audio_utils juce::juce_dsp
         PUBLIC juce::juce_recommended_config_flags juce::juce_recommended_lto_flags juce::juce_recommended_warning_flags)
 endfunction()
 
@@ -96,6 +102,6 @@ if (RQ_BUILD_HOSTTEST)
         target_sources (UiShot${role} PRIVATE tools/UiShot.cpp)
         target_include_directories (UiShot${role} PRIVATE src)
         target_compile_definitions (UiShot${role} PRIVATE JUCE_MODAL_LOOPS_PERMITTED=1)
-        target_link_libraries (UiShot${role} PRIVATE Reciprocal${role} rq_core juce::juce_audio_utils juce::juce_dsp)
+        target_link_libraries (UiShot${role} PRIVATE Reciprocal${role} rq_core rq_fonts juce::juce_audio_utils juce::juce_dsp)
     endforeach()
 endif()

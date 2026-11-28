@@ -39,18 +39,24 @@ void Knob::resized()
 {
     auto r = getLocalBounds();
     r.removeFromTop (14);
-    r.removeFromBottom (15);
+    r.removeFromBottom (19);
     slider.setBounds (r);
 }
 
 void Knob::paint (Graphics& g)
 {
-    g.setFont (font (10.5f, true));
+    g.setFont (ui::label (10.5f));
     g.setColour (isEnabled() ? col::dim : col::faint);
     g.drawText (label, getLocalBounds().removeFromTop (14), Justification::centred);
-    g.setFont (font (12.0f));
-    g.setColour (isEnabled() ? col::text : col::faint);
-    g.drawText (slider.getTextFromValue (slider.getValue()), getLocalBounds().removeFromBottom (15), Justification::centred);
+    // value readout: small recessed display
+    auto box = getLocalBounds().removeFromBottom (17).toFloat().withSizeKeepingCentre (jmin (66.0f, (float) getWidth() - 4.0f), 16.0f);
+    g.setColour (Colour (0xff07080b));
+    g.fillRoundedRectangle (box, 2.5f);
+    g.setColour (Colours::white.withAlpha (0.05f));
+    g.drawRoundedRectangle (box.reduced (0.5f), 2.5f, 1.0f);
+    g.setFont (fontW (12.0f, W::Medium));
+    g.setColour (isEnabled() ? slider.findColour (Slider::rotarySliderFillColourId).interpolatedWith (col::text, 0.55f) : col::faint);
+    g.drawText (slider.getTextFromValue (slider.getValue()), box, Justification::centred);
 }
 
 // ===================================================================== BandPanel
@@ -163,15 +169,29 @@ void BandPanel::resized()
 
 void BandPanel::paint (Graphics& g)
 {
-    g.fillAll (col::panel);
-    g.setColour (col::edge);
+    g.setGradientFill (ColourGradient (Colour (0xff151922), 0, 0, Colour (0xff0d0f14), 0, (float) getHeight(), false));
+    g.fillAll();
+    g.setColour (Colours::white.withAlpha (0.06f));
     g.drawHorizontalLine (0, 0.0f, (float) getWidth());
+    auto card = [&] (Rectangle<float> r, Colour tint) {
+        g.setColour (Colours::black.withAlpha (0.25f));
+        g.fillRoundedRectangle (r.translated (0, 1.5f), 4.0f);
+        g.setGradientFill (ColourGradient (Colour (0xff1c212b), 0, r.getY(), Colour (0xff14171e), 0, r.getBottom(), false));
+        g.fillRoundedRectangle (r, 4.0f);
+        g.setColour (tint.withAlpha (0.22f));
+        g.drawRoundedRectangle (r.reduced (0.5f), 4.0f, 1.0f);
+    };
+    if (band >= 0)
+    {
+        const auto bc = col::band (band);
+        card (bandArea.toFloat().withRight ((float) dynArea.getX() - 8.0f).expanded (6, 4), bc);
+        card (dynArea.toFloat().expanded (6, 4), bc);
+    }
+    card (globalArea.toFloat().expanded (4, 2), col::post);
 
     // global section
     auto ga = globalArea.toFloat();
-    g.setColour (col::panel2);
-    g.fillRoundedRectangle (ga.expanded (4, 2), 8.0f);
-    g.setFont (font (10.5f, true));
+    g.setFont (ui::label (10.5f));
     g.setColour (col::post);
     g.drawText (juce::String (juce::CharPointer_UTF8 ("GLOBAL  \xc2\xb7  POST UNDOES")), ga.removeFromTop (14), Justification::centred);
 
@@ -183,10 +203,10 @@ void BandPanel::paint (Graphics& g)
         return;
     }
     const auto c = col::band (band);
-    auto head = bandArea.removeFromLeft (150).removeFromTop (20).toFloat();
+    auto head = bandArea.withWidth (150).removeFromTop (20).toFloat();
     g.setColour (c);
     g.fillEllipse (head.removeFromLeft (18).reduced (1));
-    g.setFont (font (13.0f, true));
+    g.setFont (ui::label (14.0f));
     g.drawText ("  BAND " + String (band + 1), head, Justification::centredLeft);
     if (preOnly)
     {
@@ -194,12 +214,9 @@ void BandPanel::paint (Graphics& g)
         g.setColour (col::dim.withAlpha (0.25f));
         g.fillRoundedRectangle (badge, 8.0f);
         g.setColour (col::text);
-        g.setFont (font (10.0f, true));
+        g.setFont (ui::label (10.0f));
         g.drawText ("PRE ONLY", badge, Justification::centred);
     }
-    auto d = dynArea.toFloat().expanded (6, 4);
-    g.setColour (col::panel2.withAlpha (0.6f));
-    g.fillRoundedRectangle (d, 8.0f);
 }
 
 // ===================================================================== PostInfoPanel
@@ -213,16 +230,23 @@ void PostInfoPanel::refresh()
 
 void PostInfoPanel::paint (Graphics& g)
 {
-    g.fillAll (col::panel);
-    g.setColour (col::edge);
+    g.setGradientFill (ColourGradient (Colour (0xff151922), 0, 0, Colour (0xff0d0f14), 0, (float) getHeight(), false));
+    g.fillAll();
+    g.setColour (Colours::white.withAlpha (0.06f));
     g.drawHorizontalLine (0, 0.0f, (float) getWidth());
+    for (int i = 1; i < 4; ++i)
+    {
+        const float x = 20.0f + (float) (getWidth() - 40) * (float) i / 4.0f - 14.0f;
+        g.setColour (Colours::white.withAlpha (0.05f));
+        g.drawVerticalLine ((int) x, 16.0f, (float) getHeight() - 16.0f);
+    }
     auto r = getLocalBounds().reduced (20, 12);
 
     auto cell = [&] (Rectangle<int> a, const String& title, const String& value, Colour vc) {
-        g.setFont (font (10.5f, true));
+        g.setFont (ui::label (10.5f));
         g.setColour (col::dim);
         g.drawText (title, a.removeFromTop (16), Justification::centredLeft);
-        g.setFont (font (19.0f, true));
+        g.setFont (fontW (21.0f, W::SemiBold));
         g.setColour (vc);
         g.drawFittedText (value, a.removeFromTop (28), Justification::centredLeft, 1);
     };

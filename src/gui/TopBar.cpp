@@ -24,6 +24,8 @@ TopBar::TopBar (ReciprocalProcessor& p) : proc (p), post (ReciprocalProcessor::i
     {
         for (auto* b : { &presetBtn, &aBtn, &bBtn, &copyBtn, &undoBtn, &redoBtn, &bypassBtn }) addAndMakeVisible (*b);
         presetBtn.onClick = [this] { showPresetMenu(); };
+        presetBtn.getProperties().set ("plain", true);
+        presetBtn.setTooltip ("Presets");
         aBtn.setClickingTogglesState (false);
         aBtn.onClick = [this] { proc.switchAB (0); refresh(); };
         bBtn.onClick = [this] { proc.switchAB (1); refresh(); };
@@ -110,9 +112,16 @@ void TopBar::resized()
 
 void TopBar::paint (Graphics& g)
 {
-    g.fillAll (col::panel);
-    g.setColour (col::edge);
-    g.drawHorizontalLine (getHeight() - 1, 0.0f, (float) getWidth());
+    g.setGradientFill (ColourGradient (Colour (0xff1a1e27), 0, 0, Colour (0xff10131a), 0, (float) getHeight(), false));
+    g.fillAll();
+    {
+        // accent hairline at the bottom, fading out to the sides
+        ColourGradient line (col::accent (post).withAlpha (0.0f), 0, 0, col::accent (post).withAlpha (0.0f), (float) getWidth(), 0, false);
+        line.addColour (0.18, col::accent (post).withAlpha (0.55f));
+        line.addColour (0.5, col::accent (! post).withAlpha (0.25f));
+        g.setGradientFill (line);
+        g.fillRect (0.0f, (float) getHeight() - 1.0f, (float) getWidth(), 1.0f);
+    }
 
     // logo: two mirrored arcs + wordmark
     auto l = logoArea.toFloat();
@@ -120,20 +129,23 @@ void TopBar::paint (Graphics& g)
     Path up, down;
     up.addCentredArc (icon.getCentreX(), icon.getCentreY() + 3, 9, 9, 0, -MathConstants<float>::halfPi * 0.95f, MathConstants<float>::halfPi * 0.95f, true);
     down.addCentredArc (icon.getCentreX(), icon.getCentreY() - 3, 9, 9, 0, MathConstants<float>::halfPi * 1.05f, MathConstants<float>::pi * 1.5f - 0.08f, true);
-    g.setColour (col::pre);
-    g.strokePath (up, PathStrokeType (2.4f, PathStrokeType::curved, PathStrokeType::rounded));
-    g.setColour (col::post);
-    g.strokePath (down, PathStrokeType (2.4f, PathStrokeType::curved, PathStrokeType::rounded));
+    for (auto [w, a] : { std::pair { 7.0f, 0.15f }, std::pair { 2.4f, 1.0f } })
+    {
+        g.setColour (col::pre.withAlpha (a));
+        g.strokePath (up, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded));
+        g.setColour (col::post.withAlpha (a));
+        g.strokePath (down, PathStrokeType (w, PathStrokeType::curved, PathStrokeType::rounded));
+    }
 
     l.removeFromLeft (6);
     g.setColour (col::text);
-    g.setFont (font (15.5f, true).withExtraKerningFactor (0.18f));
+    g.setFont (fontW (19.0f, W::Bold).withExtraKerningFactor (0.20f));
     g.drawText ("RECIPROCAL", l.removeFromLeft (142), Justification::centredLeft);
-    auto pill = l.removeFromLeft (46).withSizeKeepingCentre (44, 18);
+    auto pill = l.removeFromLeft (46).withSizeKeepingCentre (42, 18);
     g.setColour (col::accent (post));
-    g.fillRoundedRectangle (pill, 9.0f);
+    g.fillRoundedRectangle (pill, 2.0f);
     g.setColour (col::bg);
-    g.setFont (font (11.0f, true).withExtraKerningFactor (0.1f));
+    g.setFont (ui::label (12.0f));
     g.drawText (post ? "POST" : "PRE", pill, Justification::centred);
 
     // link status
@@ -164,7 +176,7 @@ void TopBar::paint (Graphics& g)
     g.setColour (dot.withAlpha (0.25f));
     g.fillEllipse (s.getX() - 1, s.getCentreY() - 7, 14, 14);
     g.setColour (col::text.withAlpha (0.85f));
-    g.setFont (font (12.5f));
+    g.setFont (fontW (14.0f, W::Medium));
     g.drawFittedText (text, s.withTrimmedLeft (18).toNearestInt(), Justification::centredLeft, 1);
 }
 
