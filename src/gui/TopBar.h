@@ -21,7 +21,7 @@ private:
     ReciprocalProcessor& proc;
     const bool post;
     LinkStatus status;
-    juce::TextButton linkBtn, presetBtn, aBtn { "A" }, bBtn { "B" }, copyBtn { "A>B" }, undoBtn { "UNDO" }, redoBtn { "REDO" },
+    juce::TextButton linkBtn, presetBtn, aBtn { "A" }, bBtn { "B" }, copyBtn { "A>B" }, undoBtn, redoBtn,
         bypassBtn { "BYPASS PAIR" };
     juce::ComboBox phase, quality, range;
     std::unique_ptr<juce::AudioProcessorValueTreeState::ComboBoxAttachment> phaseA, qualityA;

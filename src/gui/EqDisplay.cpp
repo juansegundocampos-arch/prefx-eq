@@ -387,7 +387,7 @@ void EqDisplay::drawInfo (Graphics& g, int b)
 {
     const auto& v = bands[(size_t) b];
     StringArray lines;
-    lines.add ("Band " + String (b + 1) + "  " + typeName (v.type) + (v.place != Placement::Stereo ? String ("  ·  ") + placementName (v.place) : String()));
+    lines.add ("Band " + String (b + 1) + "  " + typeName (v.type) + (v.place != Placement::Stereo ? String (juce::String (juce::CharPointer_UTF8 ("  \xc2\xb7  "))) + placementName (v.place) : String()));
     String l2 = freqText (v.f);
     if (hasGain (v.type)) l2 << "   " << dbText (post ? -v.g * v.mirror * globalMirror : v.g);
     if (usesSlope (v.type)) l2 << "   " << kCutSlopes[(size_t) v.slope] << " dB/oct";
@@ -483,7 +483,7 @@ void EqDisplay::paint (Graphics& g)
     {
         g.setColour (col::dim);
         g.setFont (font (14.0f));
-        g.drawText ("Double-click to add a band   ·   drag to move   ·   wheel for Q   ·   right-click for options",
+        g.drawText (juce::String (juce::CharPointer_UTF8 ("Double-click to add a band   \xc2\xb7   drag to move   \xc2\xb7   wheel for Q   \xc2\xb7   right-click for options")),
                     plot.withTrimmedTop (plot.getHeight() * 0.62f).withHeight (20), Justification::centred);
     }
 

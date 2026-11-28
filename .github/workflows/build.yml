@@ -19,7 +19,7 @@ jobs:
           key: juce-8.0.4-${{ runner.os }}
 
       - name: Configure
-        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+        run: cmake -S . -B build -A x64
 
       - name: Build plugins and tests
         run: cmake --build build --config Release --parallel --target ReciprocalPre_VST3 ReciprocalPost_VST3 ReciprocalPre_Standalone ReciprocalPost_Standalone rq_core_tests

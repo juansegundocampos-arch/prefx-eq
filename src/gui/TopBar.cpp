@@ -29,6 +29,10 @@ TopBar::TopBar (ReciprocalProcessor& p) : proc (p), post (ReciprocalProcessor::i
         bBtn.onClick = [this] { proc.switchAB (1); refresh(); };
         copyBtn.onClick = [this] { proc.copyAToB(); };
         copyBtn.setTooltip ("Copy the current settings to the other slot");
+        undoBtn.setButtonText (String (CharPointer_UTF8 ("\xe2\x86\xb6")));
+        redoBtn.setButtonText (String (CharPointer_UTF8 ("\xe2\x86\xb7")));
+        undoBtn.setTooltip ("Undo (Ctrl+Z)");
+        redoBtn.setTooltip ("Redo (Ctrl+Shift+Z)");
         undoBtn.onClick = [this] { proc.undo.undo(); };
         redoBtn.onClick = [this] { proc.undo.redo(); };
         bypassBtn.setClickingTogglesState (true);
@@ -58,7 +62,8 @@ void TopBar::refresh()
         presetBtn.setButtonText (proc.presets.currentName);
         aBtn.setToggleState (proc.getAB() == 0, dontSendNotification);
         bBtn.setToggleState (proc.getAB() == 1, dontSendNotification);
-        quality.setVisible (phase.getSelectedItemIndex() == 1);
+        const bool lin = phase.getSelectedItemIndex() == 1;
+        if (quality.isVisible() != lin) { quality.setVisible (lin); resized(); }
         undoBtn.setEnabled (proc.undo.canUndo());
         redoBtn.setEnabled (proc.undo.canRedo());
     }
@@ -68,7 +73,7 @@ void TopBar::refresh()
 void TopBar::resized()
 {
     auto r = getLocalBounds().reduced (10, 8);
-    logoArea = r.removeFromLeft (196);
+    logoArea = r.removeFromLeft (228);
     linkBtn.setBounds (r.removeFromLeft (82));
     r.removeFromLeft (8);
     if (post)
@@ -81,13 +86,16 @@ void TopBar::resized()
     r.removeFromRight (8);
     range.setBounds (r.removeFromRight (70));
     r.removeFromRight (6);
-    quality.setBounds (r.removeFromRight (80));
-    r.removeFromRight (4);
-    phase.setBounds (r.removeFromRight (118));
+    if (phase.getSelectedItemIndex() == 1)
+    {
+        quality.setBounds (r.removeFromRight (80));
+        r.removeFromRight (4);
+    }
+    phase.setBounds (r.removeFromRight (112));
     r.removeFromRight (10);
-    redoBtn.setBounds (r.removeFromRight (48));
+    redoBtn.setBounds (r.removeFromRight (30));
     r.removeFromRight (3);
-    undoBtn.setBounds (r.removeFromRight (48));
+    undoBtn.setBounds (r.removeFromRight (30));
     r.removeFromRight (10);
     copyBtn.setBounds (r.removeFromRight (40));
     r.removeFromRight (3);
@@ -95,7 +103,7 @@ void TopBar::resized()
     r.removeFromRight (3);
     aBtn.setBounds (r.removeFromRight (26));
     r.removeFromRight (10);
-    presetBtn.setBounds (r.removeFromRight (jlimit (120, 220, r.getWidth() / 2)));
+    presetBtn.setBounds (r.removeFromRight (jlimit (110, 190, r.getWidth() - 200)));
     r.removeFromRight (8);
     statusArea = r;
 }
@@ -120,7 +128,7 @@ void TopBar::paint (Graphics& g)
     l.removeFromLeft (6);
     g.setColour (col::text);
     g.setFont (font (15.5f, true).withExtraKerningFactor (0.18f));
-    g.drawText ("RECIPROCAL", l.removeFromLeft (110), Justification::centredLeft);
+    g.drawText ("RECIPROCAL", l.removeFromLeft (142), Justification::centredLeft);
     auto pill = l.removeFromLeft (46).withSizeKeepingCentre (44, 18);
     g.setColour (col::accent (post));
     g.fillRoundedRectangle (pill, 9.0f);
@@ -147,7 +155,7 @@ void TopBar::paint (Graphics& g)
         {
             dot = col::ok;
             text = "Mirroring " + (status.partnerName.isNotEmpty() ? "\"" + status.partnerName + "\"" : "Link " + String (status.group + 1));
-            if (status.sharedWithOther) { dot = col::pre; text << "  ·  another Post also follows this Pre"; }
+            if (status.sharedWithOther) { dot = col::pre; text << juce::String (juce::CharPointer_UTF8 ("  \xc2\xb7  another Post also follows this Pre")); }
         }
         else { dot = col::danger; text = "Pre on Link " + String (status.group + 1) + " not found"; }
     }
@@ -175,7 +183,7 @@ void TopBar::showLinkMenu()
             if (! info.alive) continue;
             any = true;
             String t = "Link " + String (g + 1);
-            if (! info.name.empty()) t << "  ·  " << String::fromUTF8 (info.name.c_str());
+            if (! info.name.empty()) t << juce::String (juce::CharPointer_UTF8 ("  \xc2\xb7  ")) << String::fromUTF8 (info.name.c_str());
             if (info.hasPost && g != status.group) t << "   (has a Post)";
             m.addItem (g + 1, t, true, g == status.group);
         }

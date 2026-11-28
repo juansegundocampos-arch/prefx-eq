@@ -173,7 +173,7 @@ void BandPanel::paint (Graphics& g)
     g.fillRoundedRectangle (ga.expanded (4, 2), 8.0f);
     g.setFont (font (10.5f, true));
     g.setColour (col::post);
-    g.drawText ("GLOBAL  ·  POST UNDOES", ga.removeFromTop (14), Justification::centred);
+    g.drawText (juce::String (juce::CharPointer_UTF8 ("GLOBAL  \xc2\xb7  POST UNDOES")), ga.removeFromTop (14), Justification::centred);
 
     if (band < 0)
     {
@@ -248,7 +248,7 @@ void PostInfoPanel::paint (Graphics& g)
         else ++preOnly;
     }
     const double fs = proc.getCurrentSampleRate();
-    const String phase = frame->phase == 1 ? "Linear  ·  " + String (proc.getCurrentLatency() * 1000.0 / fs, 1) + " ms" : "Zero latency";
+    const String phase = frame->phase == 1 ? juce::String (juce::CharPointer_UTF8 ("Linear  \xc2\xb7  ")) + String (proc.getCurrentLatency() * 1000.0 / fs, 1) + " ms" : "Zero latency";
     const int w = r.getWidth() / 4;
     const String who = st.partnerName.isNotEmpty() ? st.partnerName : "Link " + String (st.group + 1);
     cell (r.removeFromLeft (w), "MIRRORING", who, col::text);

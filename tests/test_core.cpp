@@ -2,7 +2,9 @@
 #include "../src/core/EqEngine.h"
 #include "../src/core/LinearPhase.h"
 #include "../src/core/SharedLink.h"
+#include <algorithm>
 #include <cstdio>
+#include <functional>
 #include <cstdlib>
 #include <memory>
 #include <random>

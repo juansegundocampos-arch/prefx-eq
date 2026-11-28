@@ -36,13 +36,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout createPreLayout()
 {
     using namespace juce;
     AudioProcessorValueTreeState::ParameterLayout layout;
-    auto pct  = AudioParameterFloatAttributes().withLabel ("%");
+    auto pct  = AudioParameterFloatAttributes().withLabel ("%")
+                  .withStringFromValueFunction ([] (float v, int) { return String (roundToInt (v)) + " %"; });
     auto db   = AudioParameterFloatAttributes().withLabel ("dB")
                   .withStringFromValueFunction ([] (float v, int) { return String (v, 1) + " dB"; });
     auto hz   = AudioParameterFloatAttributes().withLabel ("Hz")
                   .withStringFromValueFunction ([] (float v, int) {
                       return v >= 1000.0f ? String (v / 1000.0f, 2) + " kHz" : String (v, 1) + " Hz"; });
-    auto ms   = AudioParameterFloatAttributes().withLabel ("ms");
+    auto ms   = AudioParameterFloatAttributes().withLabel ("ms")
+                  .withStringFromValueFunction ([] (float v, int) { return v < 10.0f ? String (v, 1) + " ms" : String (roundToInt (v)) + " ms"; });
+    auto qf   = AudioParameterFloatAttributes()
+                  .withStringFromValueFunction ([] (float v, int) { return String (v, v < 10.0f ? 2 : 1); });
 
     auto global = std::make_unique<AudioProcessorParameterGroup> ("global", "Global", "|");
     global->addChild (std::make_unique<AudioParameterFloat> (ParameterID { id::mirror, 1 }, "Mirror Amount",
@@ -70,7 +74,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout createPreLayout()
         g->addChild (std::make_unique<AudioParameterFloat> (ParameterID { bandId (b, "gain"), 1 }, n + "Gain",
                                                             NormalisableRange<float> (-30.0f, 30.0f, 0.01f), 0.0f, db));
         g->addChild (std::make_unique<AudioParameterFloat> (ParameterID { bandId (b, "q"), 1 }, n + "Q",
-                                                            logRange (0.025f, 40.0f, 1.0f), 1.0f));
+                                                            logRange (0.025f, 40.0f, 1.0f), 1.0f, qf));
         g->addChild (std::make_unique<AudioParameterFloat> (ParameterID { bandId (b, "mirror"), 1 }, n + "Mirror",
                                                             NormalisableRange<float> (0.0f, 100.0f, 0.1f), 100.0f, pct));
         g->addChild (std::make_unique<AudioParameterBool> (ParameterID { bandId (b, "dyn"), 1 }, n + "Dynamic", false));
